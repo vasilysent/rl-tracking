@@ -1,0 +1,135 @@
+# Final-evaluation scenario set.
+#
+# Every scenario compares the nominal (zero-residual geometric-spring
+# controller) against the learned residual policy on identical seeds /
+# trajectories.
+#
+# The model + env config are read from results/final/ (copied there by
+# scripts/prepare_final_model.py), so this evaluation never depends on a
+# timestamped run folder being present.
+
+model: model.zip          # relative to results/final/
+config: config.yaml       # the env config the model was trained with
+
+defaults:
+  seed: 100
+  n_episodes: 10          # used by randomised scenarios unless overridden
+
+# ----------------------------------------------------------------------------
+# Scenarios. `type` selects the builder; see src/ee_tracking/evaluation/suites.py.
+# Set `enabled: false` to skip one without deleting it.
+# ----------------------------------------------------------------------------
+scenarios:
+  - name: circle_grid
+    type: generalisation_grid
+    group: generalisation
+    shape: circle
+    description: Deterministic radius/period/plane sweep, circle.
+
+  - name: figure_eight_grid
+    type: generalisation_grid
+    group: generalisation
+    shape: figure_eight
+    description: Deterministic radius/period/plane sweep, figure-eight.
+
+  - name: circle_randomised
+    type: randomised
+    group: generalisation
+    shape: circle
+    n_episodes: 20
+    description: Training distribution of random circles (no delay, no spin).
+
+  - name: figure_eight_randomised
+    type: randomised
+    group: generalisation
+    shape: figure_eight
+    n_episodes: 20
+    description: Training distribution of random figure-eights.
+
+  - name: delay_sweep_fig8
+    type: delay_sweep
+    group: delay
+    shape: figure_eight
+    delays: [0, 1, 2, 3]
+    description: Fixed figure-eight, swept actuation latency (trained 0-2).
+
+  - name: rotation_z
+    type: rotation
+    group: rotation
+    shape: circle
+    radius: 0.0            # pure fixed-origin rotation about world z
+    axis: [0.0, 0.0, 1.0]
+    amplitude_deg: 30.0
+    rot_period: 8.0
+    description: Pure orientation tracking, ±30° about world z.
+
+  - name: se3_combined
+    type: rotation
+    group: se3
+    shape: circle
+    radius: 0.10           # translate + rotate simultaneously
+    plane: yz
+    axis: [0.0, 0.0, 1.0]
+    amplitude_deg: 25.0
+    rot_period: 8.0
+    description: Combined SE(3) -- yz circle while spinning ±25° about z.
+
+  - name: unreachable_recover
+    type: unreachable_recover
+    group: unreachable
+    shape: circle
+    radius: 0.30
+    plane: xy
+    description: Oversized xy circle (floor-safe); tests saturate-and-recover.
+
+# ----------------------------------------------------------------------------
+# Videos to render (scripts/record_final_videos.py). Each clip records the
+# residual policy; set zero_action: true for a nominal-only comparison clip.
+# Clips with an `axis` spin the orientation (rotation / SE(3)); `radius: 0` makes
+# it a pure fixed-origin rotation. `random: true` samples a trajectory from the
+# training distribution. All non-spinning clips hold a constant orientation.
+# ----------------------------------------------------------------------------
+videos:
+  - name: circle
+    shape: circle
+    plane: yz
+    seed: 0
+  - name: figure_eight
+    shape: figure_eight
+    plane: yz
+    seed: 0
+  - name: pinned_rotation
+    shape: circle
+    radius: 0.0
+    axis: [0.0, 0.0, 1.0]
+    amplitude_deg: 30.0
+    rot_period: 8.0
+    seed: 0
+  - name: se3
+    shape: circle
+    plane: yz
+    radius: 0.10
+    axis: [0.0, 0.0, 1.0]
+    amplitude_deg: 25.0
+    rot_period: 8.0
+    seed: 0
+  - name: figure_eight_delay1
+    shape: figure_eight
+    plane: yz
+    delay_steps: 1
+    seed: 0
+  - name: figure_eight_delay2
+    shape: figure_eight
+    plane: yz
+    delay_steps: 2
+    seed: 0
+  - name: figure_eight_delay3
+    shape: figure_eight
+    plane: yz
+    delay_steps: 3
+    seed: 0
+  - name: unreachable
+    shape: circle
+    plane: xy
+    radius: 0.30
+    seed: 0

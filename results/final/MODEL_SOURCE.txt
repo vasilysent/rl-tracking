@@ -1,0 +1,4 @@
+run_dir:     /Users/vasily/Library/Mobile Documents/com~apple~CloudDocs/job/RL-Tracking/runs/sac_residual/20260525_072329
+policy_kind: best
+model_src:   /Users/vasily/Library/Mobile Documents/com~apple~CloudDocs/job/RL-Tracking/runs/sac_residual/20260525_072329/best_model/best_model.zip
+config_src:  /Users/vasily/Library/Mobile Documents/com~apple~CloudDocs/job/RL-Tracking/runs/sac_residual/20260525_072329/config.yaml

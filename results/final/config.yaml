@@ -1,0 +1,143 @@
+model:
+  ee_site_name: attachment_site
+
+robot:
+  q_home: [0.0, -1.5708, 1.5708, 3.14159, -1.5708, 0.0]
+
+trajectory:
+  # trajectory_type is overridden per episode by trajectory_type_choices below.
+  trajectory_type: circle
+  episode_duration: 12.0
+  control_dt: 0.02
+  circle_radius: 0.1
+  circle_period: 8.0
+  circle_plane: yz
+  target_base_offset_world: [0.0, 0.0, 0.0]
+  target_rotation_offset:
+    - [1.0, 0.0, 0.0]
+    - [0.0, 1.0, 0.0]
+    - [0.0, 0.0, 1.0]
+
+trajectory_randomization:
+  randomize_circle: true
+  circle_radius_min: 0.07
+  circle_radius_max: 0.13
+  circle_speed_min: 0.065
+  circle_speed_max: 0.095
+  circle_plane_choices: [xy, xz, yz]
+  randomize_circle_phase: true
+  # Each episode samples a shape from this list (shared size/speed/plane/phase).
+  trajectory_type_choices: [circle, figure_eight]
+  # Figure-eights reach less far per unit size than circles, so scale them up to
+  # a comparable workspace footprint (size 0.105-0.195). Period scales too, so
+  # traversal speed is unchanged.
+  figure_eight_size_scale: 1.5
+  # Rotating targets: each episode also spins the orientation about a random
+  # world axis, amp in [0.2,0.6] rad (~11-34 deg), rot_period in [4,10] s.
+  # Makes orientation tracking a trained capability (needs the orientation obs
+  # attributes below).
+  randomize_orientation: true
+  orientation_amp_min: 0.2
+  orientation_amp_max: 0.6
+  orientation_period_min: 4.0
+  orientation_period_max: 10.0
+
+# Actuation latency 0-2 control steps (0-40 ms), sampled per episode. obs_steps=2
+# exposes the in-flight torque queue so the policy can see and compensate the
+# delay (restores the Markov property). The delay-0 policy broke at 3 steps; this
+# trains robustness through the range.
+control_delay:
+  min_steps: 0
+  max_steps: 2
+  obs_steps: 2
+
+controller:
+  k_trans: 35.0
+  k_rot: 2.0
+  k_coupling: 0.0
+  d_trans: 5.0
+  d_rot: 0.3
+  joint_damping: [1.5, 1.5, 1.5, 0.4, 0.4, 0.4]
+  max_mu: 5.0
+  max_phi: 20.0
+  # Joint-limit safety reflex (undelayed): repulsive spring + one-sided damping
+  # inside a buffer band before each position limit. Gains are fractions of each
+  # joint's force limit; zero outside the band so normal tracking is untouched.
+  joint_limit_safety: true
+  joint_limit_rho: 0.17      # buffer half-width, rad (~10 deg)
+  joint_limit_k_rep: 1.0     # repulsive: frac of force-limit at the stop
+  joint_limit_k_damp: 0.3    # one-sided damping: frac of force-limit per rad/s
+
+residual:
+  # phi raised 3.0 -> 8.0: per-axis diagnostics showed the force x-component
+  # clipping at +-1 on 26% of steps on the hard xy figure-8 (force-norm peak
+  # 5.16 ~ 5.20 cap), so the policy was authority-bound on horizontal force.
+  # mu left at 1.0: the moment never saturated (norm peak 1.44 < 1.73 cap), so a
+  # bigger moment range would only add noise.
+  residual_mu_scale: 1.0
+  residual_phi_scale: 8.0
+
+observation:
+  # Shape-agnostic: drop the periodic phase, lengthen the preview horizon so the
+  # policy anticipates curvature / the figure-eight crossing from the lookahead.
+  preview_steps: 8
+  preview_dt: 0.08
+  include_phase: false
+  # Feed the policy the current target linear acceleration (the feedforward
+  # signal the PD+velocity-FF nominal lacks). The figure-8 fast axis peaks at
+  # 0.165 m/s^2; accel_scale 0.2 normalizes it near unity. Adds 3 obs dims, so
+  # this is a fresh-train change (old policies are no longer load-compatible).
+  include_target_accel: true
+  accel_scale: 0.2
+  # Rotational lookahead for the rotating targets above: future target
+  # orientations relative to the EE (6D x preview_steps) + current target
+  # angular velocity in the EE frame. Mirrors preview + accel for orientation.
+  include_orientation_preview: true
+  include_target_omega: true
+  q_scale: 3.141592653589793
+  qvel_scale: 5.0
+  position_scale: 0.25
+  omega_scale: 2.0
+  linear_twist_scale: 0.5
+
+reward:
+  # rot cost is now the squared geodesic angle ||log(R_ev)||^2 (env change). delta-action penalty doubled 0.02 -> 0.04 to damp the
+  # residual oscillation seen in the wrench plots.
+  reward_position: 80.0
+  reward_rotation: 1.5
+  reward_twist: 0.2
+  reward_action: 0.01
+  reward_delta_action: 0.04
+  reward_tau_rl: 0.0001
+  reward_positive_power_rl: 0.0
+  # Cap the position error in the cost at 10 cm so a gross (unreachable) error
+  # saturates instead of dominating the other terms. All reachable tracking
+  # (<=~5 cm) is below the cap, so normal behavior is unchanged.
+  reward_position_cap: 0.10
+  # Softplus penalty for nearing a joint limit (ramps in within ~0.5 rad of a
+  # stop). Layered above the hard joint_limit_safety reflex; ~0 in normal use.
+  reward_joint_limit: 0.5
+  joint_limit_cost_onset: 0.5
+  joint_limit_cost_width: 0.1
+
+training:
+  seed: 1
+  # Overnight run with delay + rotating targets. Env-bound at ~66 fps with 12
+  # envs (the delay's extra gravity forward-pass + obs_dim 135), so we collect
+  # with more envs and cap gradient_steps for throughput (--n-envs 24
+  # --gradient-steps 16, ~0.67 update ratio, ~100 fps -> ~4 h for 1.5M).
+  total_timesteps: 1500000
+  learning_rate: 0.0003
+  buffer_size: 1000000
+  learning_starts: 5000
+  batch_size: 256
+  gamma: 0.98
+  tau: 0.005
+  train_freq: 1
+  gradient_steps: 1
+  # eval_freq / checkpoint_freq are in TIMESTEPS (the train script divides by
+  # n_envs internally), so these hold whether n_envs is 1 or 12.
+  eval_freq: 50000
+  n_eval_episodes: 10
+  checkpoint_freq: 250000
+  device: cpu

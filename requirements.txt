@@ -1,0 +1,20 @@
+# Pinned dependency versions for reproducible installs (local + cloud).
+# These are the exact versions currently working on the dev machine.
+
+# --- Core: needed for training (cloud server) AND local use ---
+mujoco==3.8.0
+numpy==1.26.4
+gymnasium==1.0.0
+stable-baselines3==2.4.1
+torch==2.2.2            # On the cloud server, install the CPU build (see Dockerfile)
+cloudpickle==3.1.2      # used by SubprocVecEnv for parallel environments
+tensorboard==2.20.0
+PyYAML==6.0.3
+tqdm==4.67.3            # SAC.learn(progress_bar=True) needs tqdm + rich
+rich==15.0.0            # (the stable-baselines3[extra] progress-bar deps)
+
+# --- Local only: evaluation plots and video recording ---
+# Not required for training on the server (we render/plot locally).
+matplotlib==3.10.9
+imageio==2.37.0
+imageio-ffmpeg==0.6.0

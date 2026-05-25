@@ -1,0 +1,86 @@
+model:
+  ee_site_name: attachment_site
+
+robot:
+  q_home: [0.0, -1.5708, 1.5708, 3.14159, -1.5708, 0.0]
+
+trajectory:
+  episode_duration: 12.0
+  control_dt: 0.02
+  circle_radius: 0.1
+  circle_period: 8.0
+  circle_plane: yz
+  target_base_offset_world: [0.0, 0.0, 0.0]
+  target_rotation_offset:
+    - [1.0, 0.0, 0.0]
+    - [0.0, 1.0, 0.0]
+    - [0.0, 0.0, 1.0]
+
+trajectory_randomisation:
+  randomise_circle: true
+  circle_radius_min: 0.07
+  circle_radius_max: 0.13
+  circle_speed_min: 0.065
+  circle_speed_max: 0.095
+  circle_plane_choices: [xy, xz, yz]
+  randomise_circle_phase: true
+
+# Actuation latency in whole control steps (control_dt = 0.02 s each).
+# Delay is drawn per episode from {min_steps, ..., max_steps} inclusive, so the
+# policy must keep nominal accuracy at delay 0 while staying stable up to 3
+# steps (60 ms). obs_steps exposes the in-flight torque queue (padded to 3
+# steps) so the delayed problem stays Markov.
+control_delay:
+  min_steps: 0
+  max_steps: 3
+  obs_steps: 3
+
+controller:
+  k_trans: 35.0
+  k_rot: 2.0
+  k_coupling: 0.0
+  d_trans: 5.0
+  d_rot: 0.3
+  joint_damping: [2.5, 1.8, 1.0, 0.8, 0.5, 0.3]
+  max_mu: 5.0
+  max_phi: 20.0
+
+residual:
+  residual_mu_scale: 0.5
+  residual_phi_scale: 2.0
+
+observation:
+  preview_steps: 3
+  q_scale: 3.141592653589793
+  qvel_scale: 5.0
+  position_scale: 0.25
+  omega_scale: 2.0
+  linear_twist_scale: 0.5
+
+reward:
+  reward_position: 80.0
+  reward_rotation: 1.0
+  reward_twist: 0.2
+  reward_action: 0.01
+  reward_delta_action: 0.02
+  reward_tau_rl: 0.0001
+  reward_positive_power_rl: 0.0
+
+training:
+  seed: 1
+  total_timesteps: 1300000
+  learning_rate: 0.0003
+  buffer_size: 500000
+  learning_starts: 5000
+  batch_size: 256
+  gamma: 0.98
+  tau: 0.005
+  train_freq: 1
+  gradient_steps: 1
+  # Evaluate less often but with more episodes: the eval return is noisy
+  # (delay + trajectory randomisation), so averaging 15 episodes gives a
+  # steadier estimate and a more reliable best_model than 8 episodes did.
+  eval_freq: 20000
+  n_eval_episodes: 15
+  checkpoint_freq: 50000
+  device: cpu

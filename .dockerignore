@@ -1,0 +1,17 @@
+# Keep the image small and fast to build: exclude training outputs, media, and
+# local cruft.
+runs/
+
+# Vendor only the UR5e model from the menagerie; exclude the other ~2 GB of robots.
+third_party/mujoco_menagerie/*
+!third_party/mujoco_menagerie/universal_robots_ur5e/
+**/*.mp4
+**/*.png
+.git/
+.DS_Store
+__pycache__/
+**/__pycache__/
+*.pyc
+*.egg-info/
+.venv/
+venv/

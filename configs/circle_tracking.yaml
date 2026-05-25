@@ -1,0 +1,64 @@
+model:
+  ee_site_name: attachment_site
+
+robot:
+  q_home: [0.0, -1.5708, 1.5708, 3.14159, -1.5708, 0.0]
+
+trajectory:
+  episode_duration: 12.0
+  control_dt: 0.02
+  circle_radius: 0.1
+  circle_period: 8.0
+  circle_plane: yz
+  target_base_offset_world: [0.0, 0.0, 0.0]
+  target_rotation_offset:
+    - [1.0, 0.0, 0.0]
+    - [0.0, 1.0, 0.0]
+    - [0.0, 0.0, 1.0]
+
+controller:
+  k_trans: 35.0
+  k_rot: 2.0
+  k_coupling: 0.0
+  d_trans: 5.0
+  d_rot: 0.3
+  joint_damping: [2.5, 1.8, 1.0, 0.8, 0.5, 0.3]
+  max_mu: 5.0
+  max_phi: 20.0
+
+residual:
+  residual_mu_scale: 0.5
+  residual_phi_scale: 2.0
+
+observation:
+  preview_steps: 3
+  q_scale: 3.141592653589793
+  qvel_scale: 5.0
+  position_scale: 0.25
+  omega_scale: 2.0
+  linear_twist_scale: 0.5
+
+reward:
+  reward_position: 80.0
+  reward_rotation: 1.0
+  reward_twist: 0.2
+  reward_action: 0.01
+  reward_delta_action: 0.02
+  reward_tau_rl: 0.0001
+  reward_positive_power_rl: 0.0
+
+training:
+  seed: 0
+  total_timesteps: 100000
+  learning_rate: 0.0003
+  buffer_size: 300000
+  learning_starts: 5000
+  batch_size: 256
+  gamma: 0.98
+  tau: 0.005
+  train_freq: 1
+  gradient_steps: 1
+  eval_freq: 5000
+  n_eval_episodes: 1
+  checkpoint_freq: 20000
+  device: cpu
